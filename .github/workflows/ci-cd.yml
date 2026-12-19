@@ -1,0 +1,75 @@
+name: AgendaTurnos
+# Validar las propuestas y cada actualización de main.
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Construir una vez y transferir la imagen entre runners.
+      - name: Construir imagen
+        run: |
+          docker compose build
+          docker save agendaturnos:local -o web.tar
+      - uses: actions/upload-artifact@v6
+        with:
+          name: imagen
+          path: web.tar
+          retention-days: 1
+  test:
+    needs: build # Solo con imagen disponible.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: imagen
+      - name: Probar portal y verificacion
+        run: |
+          docker load -i web.tar
+          docker compose up -d --no-build
+          # Esperar hasta 15 s por HTTP antes de evaluar el contenido.
+          for n in {1..15}; do
+            curl -fsS --max-time 1 localhost:8080/ -o /dev/null && break
+            sleep 1
+          done
+          # Comparar el contenido servido con el del commit.
+          curl -fsS --retry 5 --retry-connrefused localhost:8080/ -o inicio
+          cmp inicio web/index.html
+          grep -F 'Solicitud de hora' inicio
+          grep -F 'Pediatría' inicio
+          curl -fsS localhost:8080/verificacion.html | grep -Fx 'AgendaTurnos OK'
+      - name: Limpiar pruebas
+        if: always()
+        run: docker compose down
+  deploy:
+    needs: test # Bloquear si falla una prueba.
+    # Nunca desplegar desde un PR.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: imagen
+      - name: Desplegar y verificar en desarrollo
+        run: |
+          docker load -i web.tar
+          docker compose up -d --no-build
+          # Esperar hasta 15 s por HTTP antes de evaluar el contenido.
+          for n in {1..15}; do
+            curl -fsS --max-time 1 localhost:8080/ -o /dev/null && break
+            sleep 1
+          done
+          docker compose ps
+          docker compose ps --status running --services | grep -Fx web
+          # Confirmar que Nginx sirve el marcador esperado.
+          curl -fsS --retry 5 --retry-connrefused http://localhost:8080/verificacion.html | grep -Fx 'AgendaTurnos OK'
+      - name: Retirar entorno temporal
+        if: always() # Liberar recursos incluso ante errores.
+        run: docker compose down
