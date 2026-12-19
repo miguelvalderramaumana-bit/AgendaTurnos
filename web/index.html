@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgendaTurnos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f6f6;color:#12364a;font:17px system-ui}header,main{max-width:1020px;margin:auto;padding:25px}
+header,article{display:flex;align-items:center;justify-content:space-between;gap:12px}header{font-size:23px}span,time{color:#006852;background:#d8f5eb;border-radius:18px;padding:6px 12px;font-size:15px}h1{font-size:42px;letter-spacing:-1px;margin:0}p{color:#476272}section{display:grid;grid-template-columns:1.4fr 1fr;gap:22px;margin-top:32px}div,form{background:white;border-radius:20px;padding:26px}article{padding:20px 0;border-top:1px solid #dae5ea;flex-wrap:wrap}h2{margin:0 0 22px;font-size:21px}select,button{display:block;width:100%;font:inherit;padding:12px;margin:7px 0 16px;border:1px solid #bed0d4;border-radius:9px}button{background:#125e64;color:white}small{color:#476272}@media(max-width:760px){section{grid-template-columns:1fr}header{flex-wrap:wrap}}
+</style>
+<header><b>✚ AgendaTurnos</b><span id="estado">Comprobando servicio…</span></header>
+<main><h1>Encuentra tu próxima hora</h1><p>Red ambulatoria · Centro Norte · Horarios simulados</p>
+<section><div><h2>Especialidades disponibles</h2>
+<article>Medicina general <time>Lunes · 09:30</time></article>
+<article>Pediatría <time>Martes · 11:00</time></article>
+<article>Cardiología <time>Jueves · 15:30</time></article>
+<article>Dermatología <time>Viernes · 12:00</time></article></div>
+<form><h2>Solicitud de hora</h2><label>Especialidad y horario<select><option>Medicina general · Lun 09:30</option><option>Pediatría · Mar 11:00</option><option>Cardiología · Jue 15:30</option><option>Dermatología · Vie 12:00</option></select></label>
+<button disabled>Solicitar hora</button><small>Demostración. No se envían datos ni se registran reservas.</small></form></section></main>
+<script>
+fetch('/verificacion.html',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
+document.querySelector('#estado').textContent=t.trim()==='AgendaTurnos OK'?'● Servicio operativo':'Sin verificar'
+}).catch(()=>document.querySelector('#estado').textContent='Sin conexión')
+</script></html>
